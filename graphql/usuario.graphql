@@ -1,0 +1,25 @@
+"Usuario cadastrado na biblioteca, pode fazer emprestimos e reservas."
+type Usuario {
+    id: ID!
+    nome: String!
+    email: String!
+    matricula: String!
+    emprestimos: [Emprestimo!]! @hasMany
+    emprestimosAtivos: [Emprestimo!]! @hasMany
+    reservas: [Reserva!]! @hasMany
+    createdAt: DateTime! @rename(attribute: "created_at")
+}
+
+input UsuarioInput {
+    nome: String! @rules(apply: ["required", "string", "max:255"])
+    email: String! @rules(apply: ["required", "email", "unique:usuarios,email"])
+    matricula: String! @rules(apply: ["required", "string", "max:30", "unique:usuarios,matricula"])
+}
+
+extend type Query {
+    usuario(id: ID! @rules(apply: ["required", "exists:usuarios,id"])): Usuario @find
+}
+
+extend type Mutation {
+    cadastrarUsuario(input: UsuarioInput! @spread): Usuario! @create
+}

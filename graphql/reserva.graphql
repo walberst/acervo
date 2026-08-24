@@ -1,0 +1,50 @@
+"Situacao de uma reserva na fila de espera de um livro."
+enum StatusReserva {
+    "Aguardando algum exemplar do livro ser devolvido."
+    EM_ESPERA @enum(value: "em_espera")
+    "Um exemplar foi separado para o usuario, que tem um prazo para retirar."
+    NOTIFICADA @enum(value: "notificada")
+    "O usuario retirou o exemplar (emprestimo realizado)."
+    ATENDIDA @enum(value: "atendida")
+    "Cancelada pelo usuario ou pela biblioteca."
+    CANCELADA @enum(value: "cancelada")
+    "O prazo de retirada apos a notificacao venceu sem o usuario buscar o exemplar."
+    EXPIRADA @enum(value: "expirada")
+}
+
+"Posicao de um usuario na fila de espera por um livro sem exemplar disponivel."
+type Reserva {
+    id: ID!
+    usuario: Usuario! @belongsTo
+    livro: Livro! @belongsTo
+    "Exemplar separado para o usuario depois que a reserva e notificada."
+    exemplar: Exemplar @belongsTo
+    status: StatusReserva!
+    notificadaEm: DateTime @rename(attribute: "notificada_em")
+    createdAt: DateTime! @rename(attribute: "created_at")
+}
+
+extend type Mutation {
+    """
+    Coloca o usuario na fila de espera de um livro. Falha se ja houver
+    exemplar disponivel (nesse caso o correto e usar realizarEmprestimo) ou
+    se o usuario ja tiver uma reserva ativa para o mesmo livro.
+    """
+    reservarLivro(
+        usuarioId: ID! @rules(apply: ["required", "exists:usuarios,id"])
+        livroId: ID! @rules(apply: ["required", "exists:livros,id"])
+    ): Reserva! @field(resolver: "App\\GraphQL\\Mutations\\ReservarLivro")
+
+    "Cancela uma reserva em espera ou ja notificada, liberando a vez para o proximo da fila."
+    cancelarReserva(
+        reservaId: ID! @rules(apply: ["required", "exists:reservas,id"])
+    ): Reserva! @field(resolver: "App\\GraphQL\\Mutations\\CancelarReserva")
+}
+
+extend type Subscription {
+    """
+    Notifica em tempo real o usuario informado quando uma reserva dele passa
+    a ter um exemplar separado para retirada (`status: NOTIFICADA`).
+    """
+    reservaDisponivel(usuarioId: ID!): Reserva
+}

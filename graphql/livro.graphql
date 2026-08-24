@@ -1,0 +1,47 @@
+"Livro cadastrado no acervo. Pode ter varios exemplares fisicos associados."
+type Livro {
+    id: ID!
+    titulo: String!
+    autor: String!
+    isbn: String!
+    tags: [Tag!]! @belongsToMany
+    exemplares: [Exemplar!]! @hasMany
+    reservas: [Reserva!]! @hasMany
+    createdAt: DateTime! @rename(attribute: "created_at")
+    updatedAt: DateTime! @rename(attribute: "updated_at")
+}
+
+"Assunto ou palavra-chave associada a um ou mais livros, usada na busca full-text."
+type Tag {
+    id: ID!
+    nome: String!
+}
+
+input LivroInput {
+    titulo: String! @rules(apply: ["required", "string", "max:255"])
+    autor: String! @rules(apply: ["required", "string", "max:255"])
+    isbn: String! @rules(apply: ["required", "string", "max:20", "unique:livros,isbn"])
+    "Lista de assuntos/tags. Tags novas sao criadas automaticamente."
+    tags: [String!]! @rules(apply: ["required", "array", "min:1"])
+}
+
+extend type Query {
+    "Busca um livro pelo id."
+    livro(id: ID! @rules(apply: ["required", "exists:livros,id"])): Livro @find
+
+    """
+    Lista o acervo paginado. Sem o argumento `busca`, retorna o catalogo
+    ordenado por titulo. Com `busca`, usa full-text no Elasticsearch (titulo,
+    autor e tags), com fallback automatico para LIKE no MySQL se o
+    Elasticsearch estiver indisponivel.
+    """
+    livros(
+        busca: String @rules(apply: ["nullable", "string", "min:2"])
+    ): [Livro!]! @paginate(type: PAGINATOR, resolver: "App\\GraphQL\\Queries\\BuscarLivros", defaultCount: 10, maxCount: 50)
+}
+
+extend type Mutation {
+    "Cadastra um livro no acervo. Nao cria exemplares, isso e um passo separado."
+    cadastrarLivro(input: LivroInput!): Livro!
+        @field(resolver: "App\\GraphQL\\Mutations\\CadastrarLivro")
+}

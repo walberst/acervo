@@ -1,0 +1,26 @@
+"A datetime string with format `Y-m-d H:i:s`, e.g. `2026-05-23 13:43:32`."
+scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
+
+"A date string with format `Y-m-d`, e.g. `2026-05-23`."
+scalar Date @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\Date")
+
+#import livro.graphql
+#import exemplar.graphql
+#import usuario.graphql
+#import emprestimo.graphql
+#import reserva.graphql
+
+type Query {
+    "Healthcheck simples do endpoint GraphQL."
+    ping: String! @field(resolver: "App\\GraphQL\\Queries\\Ping")
+}
+
+type Mutation {
+    "Campo placeholder, todas as mutations reais vem dos arquivos importados."
+    _: Boolean
+}
+
+type Subscription {
+    "Campo placeholder, todas as subscriptions reais vem dos arquivos importados."
+    _: Boolean
+}

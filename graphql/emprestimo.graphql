@@ -1,0 +1,37 @@
+"""
+Registro de emprestimo de um exemplar a um usuario. Emprestimo ativo e aquele
+sem data de devolucao preenchida.
+"""
+type Emprestimo {
+    id: ID!
+    usuario: Usuario! @belongsTo
+    exemplar: Exemplar! @belongsTo
+    dataRetirada: DateTime! @rename(attribute: "data_retirada")
+    dataPrevistaDevolucao: Date! @rename(attribute: "data_prevista_devolucao")
+    dataDevolucao: DateTime @rename(attribute: "data_devolucao")
+    "Valor da multa cobrada na devolucao. Null enquanto o emprestimo esta ativo."
+    valorMulta: Float @rename(attribute: "valor_multa")
+    "Quantos dias de atraso o emprestimo acumula ate agora (ou ate a devolucao)."
+    diasAtraso: Int! @method(name: "diasDeAtraso")
+    ativo: Boolean! @method(name: "estaAtivo")
+    createdAt: DateTime! @rename(attribute: "created_at")
+}
+
+extend type Query {
+    "Lista emprestimos em aberto cuja data prevista de devolucao ja passou."
+    emprestimosAtrasados: [Emprestimo!]!
+        @paginate(resolver: "App\\GraphQL\\Queries\\ListarEmprestimosAtrasados", defaultCount: 20, maxCount: 100)
+}
+
+extend type Mutation {
+    "Realiza o emprestimo de um exemplar disponivel para um usuario dentro do limite permitido."
+    realizarEmprestimo(
+        usuarioId: ID! @rules(apply: ["required", "exists:usuarios,id"])
+        exemplarId: ID! @rules(apply: ["required", "exists:exemplares,id"])
+    ): Emprestimo! @field(resolver: "App\\GraphQL\\Mutations\\RealizarEmprestimo")
+
+    "Registra a devolucao de um exemplar, calcula multa por atraso e avisa o proximo da fila de reserva, se houver."
+    devolverExemplar(
+        emprestimoId: ID! @rules(apply: ["required", "exists:emprestimos,id"])
+    ): Emprestimo! @field(resolver: "App\\GraphQL\\Mutations\\DevolverExemplar")
+}

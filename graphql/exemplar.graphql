@@ -1,0 +1,38 @@
+"Situacao atual de um exemplar fisico do acervo."
+enum StatusExemplar {
+    "Livre para emprestimo imediato."
+    DISPONIVEL @enum(value: "disponivel")
+    "Emprestado a um usuario no momento."
+    EMPRESTADO @enum(value: "emprestado")
+    "Devolvido e reservado para o proximo da fila de espera."
+    RESERVADO @enum(value: "reservado")
+    "Fora de circulacao (dano, restauro, etc)."
+    MANUTENCAO @enum(value: "manutencao")
+}
+
+"Copia fisica de um livro, identificada por um codigo patrimonial unico."
+type Exemplar {
+    id: ID!
+    livro: Livro! @belongsTo
+    codigoPatrimonial: String! @rename(attribute: "codigo_patrimonial")
+    status: StatusExemplar!
+    createdAt: DateTime! @rename(attribute: "created_at")
+}
+
+extend type Query {
+    "Lista exemplares, opcionalmente filtrando por livro e/ou status."
+    exemplares(
+        livroId: ID @eq
+        status: StatusExemplar @eq
+    ): [Exemplar!]! @paginate(defaultCount: 20, maxCount: 100)
+}
+
+extend type Mutation {
+    "Cadastra um novo exemplar fisico para um livro ja existente."
+    cadastrarExemplar(
+        livroId: ID! @rename(attribute: "livro_id") @rules(apply: ["required", "exists:livros,id"])
+        codigoPatrimonial: String!
+            @rename(attribute: "codigo_patrimonial")
+            @rules(apply: ["required", "string", "max:40", "unique:exemplares,codigo_patrimonial"])
+    ): Exemplar! @create
+}
